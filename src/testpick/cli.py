@@ -154,10 +154,11 @@ def cmd_select(args) -> int:
                                 include_uncommitted=args.include_uncommitted)
 
     if imap is not None and imap.commit and is_repo(args.root):
-        known_commit = (commit_exists(args.root, imap.commit)
-                        and is_ancestor(args.root, imap.commit, "HEAD"))
-        if not commit_exists(args.root, imap.commit):
-            # A shallow CI clone genuinely cannot answer this. Do not punish it.
+        if commit_exists(args.root, imap.commit):
+            known_commit = is_ancestor(args.root, imap.commit, "HEAD")
+        else:
+            # A shallow CI clone genuinely cannot resolve the commit. That is
+            # not evidence the map is stale, so leave the question open.
             known_commit = None
 
     decision = select(changed, imap, config, known_commit=known_commit)
@@ -166,8 +167,6 @@ def cmd_select(args) -> int:
     rendered = render_selection(decision, args.format, colour=colour)
     if rendered:
         print(rendered)
-    elif args.format == "human":
-        print(render_selection(decision, "human", colour=colour))
 
     if decision.outcome == ALL:
         if args.format != "human":

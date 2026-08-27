@@ -32,7 +32,6 @@ class ImpactMap:
         tests: Optional[Dict[str, Set[str]]] = None,
         commit: Optional[str] = None,
         created_utc: Optional[str] = None,
-        sources: Optional[Iterable[str]] = None,
     ):
         self.tests: Dict[str, Set[str]] = {
             k: set(v) for k, v in (tests or {}).items()
@@ -40,7 +39,6 @@ class ImpactMap:
         self.commit = commit
         self.created_utc = created_utc
         self._reverse: Optional[Dict[str, Set[str]]] = None
-        self._extra_sources: Set[str] = set(sources or ())
 
     # -- construction ---------------------------------------------------
 
@@ -52,7 +50,6 @@ class ImpactMap:
     def merge(self, other: "ImpactMap") -> None:
         for test_id, files in other.tests.items():
             self.add(test_id, files)
-        self._extra_sources.update(other._extra_sources)
 
     # -- queries --------------------------------------------------------
 
@@ -69,7 +66,7 @@ class ImpactMap:
 
     @property
     def covered_files(self) -> Set[str]:
-        return set(self.reverse.keys()) | self._extra_sources
+        return set(self.reverse.keys())
 
     def tests_touching(self, path: str) -> Set[str]:
         return set(self.reverse.get(path, ()))
