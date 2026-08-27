@@ -1,0 +1,53 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ["3.9", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Run the test suite
+        run: python -m unittest discover -s tests -t . -v
+        env:
+          PYTHONPATH: src
+
+  dogfood:
+    # testpick selects its own tests, and the selection must still catch a
+    # regression in the file it was told changed.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install . coverage
+      - name: Record per-test coverage
+        run: |
+          printf '[run]\ndynamic_context = test_function\nsource = src\n' > .coveragerc
+          PYTHONPATH=src coverage run -m unittest discover -s tests -t .
+      - name: Build the impact map
+        run: testpick build --from coverage:.coverage --map .testpick/impact.json
+      - name: A change to select.py must select a subset, not everything
+        run: |
+          testpick select --map .testpick/impact.json \
+            --changed-file src/testpick/select.py --format human --no-color
+      - name: A lockfile change must escalate to a full run
+        run: |
+          if testpick select --map .testpick/impact.json --changed-file poetry.lock; then
+            echo "expected exit 10 (run everything) for a lockfile change" >&2
+            exit 1
+          fi

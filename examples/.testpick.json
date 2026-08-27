@@ -1,0 +1,30 @@
+{
+  "_comment": [
+    "Copy this to your repository root as .testpick.json and edit.",
+    "Anything you are unsure about belongs in always_run: that list makes",
+    "testpick run more tests, which is the safe direction to be wrong in."
+  ],
+
+  "always_run": [
+    "pyproject.toml", "poetry.lock", "requirements*.txt",
+    "package.json", "package-lock.json", "pnpm-lock.yaml",
+    "go.mod", "go.sum", "Cargo.toml", "Cargo.lock",
+    "Dockerfile*", "docker-compose*.yml",
+    ".github/workflows/*", ".gitlab-ci.yml",
+    "*conftest.py", "*jest.config.*",
+    "Makefile", "*BUILD.bazel", "*.bzl",
+
+    "src/config/*", "src/db/migrations/*"
+  ],
+
+  "ignore": [
+    "*.md", "*.rst", "docs/*", "LICENSE*", "CHANGELOG*",
+    "*.png", "*.jpg", "*.svg",
+    ".testpick/*", ".coverage*",
+
+    "design/*"
+  ],
+
+  "max_age_days": 14,
+  "map_path": ".testpick/impact.json"
+}
